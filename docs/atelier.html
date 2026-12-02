@@ -597,6 +597,42 @@
     .synth-objet{grid-template-columns:1fr}
     .synth-photo{width:100%;height:220px}
   }
+
+  /* =====================================================================================
+     Retours de Florine, 2e série (téléphone). Sur iPhone, le champ date garde une largeur
+     propre et poussait la page de côté : on le ramène à la taille des autres champs, et la
+     page ne peut plus glisser latéralement (clip ne casse pas les éléments collés en haut).
+     ===================================================================================== */
+  html,body{max-width:100%;overflow-x:clip}
+  input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;
+    box-sizing:border-box;text-align:left;line-height:46px;background:#fff}
+  input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+  img,svg,video{max-width:100%}
+
+  /* L'en-tête est le même sur les deux pages : la marque à gauche, le solde de crédits et
+     l'action à droite, tout centré sur la même ligne de 60 px. */
+  .pastille-credits{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;
+    background:var(--marine-pale);color:var(--marine);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .pastille-credits::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--jaune);box-shadow:0 0 0 3px #fff3c4}
+
+  @media(max-width:900px){
+    .bandeau{height:60px;padding:0 12px 0 16px;gap:10px}
+    .bandeau .outil{display:none}
+    .bandeau .marque-img img{height:32px!important}
+    .bandeau .droite{gap:8px;margin-left:auto;align-items:center}
+    #cout{margin:0}
+    #cout a{height:34px;padding:0 12px;font-size:13px;font-weight:600}
+    .lien-espace{height:36px;padding:0 14px;font-size:13.5px;font-weight:700;border-radius:999px;display:inline-flex;align-items:center}
+    .chaine{top:60px}
+  }
+  @media(max-width:380px){.bandeau{padding:0 10px 0 12px}.bandeau .marque-img img{height:28px!important}#cout a{padding:0 10px}}
+
+  .attente-v2 .garde{margin:12px 0 0;font-size:13px;line-height:1.5;color:#cfd5f5;display:flex;gap:8px;align-items:flex-start}
+  .attente-v2 .garde::before{content:"";flex:0 0 16px;height:16px;margin-top:1px;background:var(--jaune);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Crect x='4' y='1.5' width='8' height='13' rx='2'/%3E%3Cpath d='M7 12.5h2'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Crect x='4' y='1.5' width='8' height='13' rx='2'/%3E%3Cpath d='M7 12.5h2'/%3E%3C/svg%3E") center/contain no-repeat}
+  .warn::first-letter,.info::first-letter{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -1088,7 +1124,10 @@ function attendre(cible, etapes, prevu = 60, titre) {
       <div class="barre"><b id="att-b"></b></div>
       <ol id="att-l">${liste.map((e, i) => `<li${i ? '' : ' class="encours"'}>${maj(e)}</li>`).join('')}</ol>
       <p class="astuce" id="att-a">${ASTUCES[k]}</p>
+      <p class="garde">Garde cet écran ouvert jusqu'à la fin : sur téléphone, changer d'application ou laisser l'écran
+        se mettre en veille interrompt la recherche.</p>
     </div></div>`;
+  garderEcran(true);
   let recu = 0, recherches = 0;
   suivi = (x) => { recu = x.recu; recherches = x.recherches; };
   const t0 = Date.now();
@@ -1110,8 +1149,53 @@ function attendre(cible, etapes, prevu = 60, titre) {
   };
   const minuteur = setInterval(() => { if (!pas()) clearInterval(minuteur); }, 1000);
   pas();
-  return () => { clearInterval(minuteur); suivi = null; el.innerHTML = ''; };
+  return () => { clearInterval(minuteur); suivi = null; el.innerHTML = ''; garderEcran(false); };
 }
+
+/* Sur téléphone, une page en arrière-plan ou un écran en veille coupe la connexion en cours.
+   Pendant une recherche, on demande à l'écran de rester allumé (quand le navigateur le permet),
+   et on note si la page a été quittée : l'erreur qui suit le dit alors clairement. */
+let verrou = null, rechercheEnCours = 0, pageQuittee = false;
+async function verrouiller() {
+  try {
+    if (!verrou && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+      verrou = await navigator.wakeLock.request('screen');
+      verrou.addEventListener?.('release', () => { verrou = null; });
+    }
+  } catch { verrou = null; }
+}
+async function garderEcran(on) {
+  if (on) { if (++rechercheEnCours === 1) pageQuittee = false; await verrouiller(); return; }
+  rechercheEnCours = Math.max(0, rechercheEnCours - 1);
+  if (!rechercheEnCours && verrou) { try { await verrou.release(); } catch {} verrou = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!rechercheEnCours) return;
+  if (document.visibilityState === 'hidden') pageQuittee = true; else verrouiller();
+});
+
+/* Les erreurs en français, sans jargon, avec ce qu'il faut faire. Une recherche qui échoue ne
+   coûte rien : le crédit n'est débité qu'une fois le résultat affiché. */
+function messageClair(e) {
+  const m = String((e && (e.message || e)) || '').trim();
+  const rien = " Aucun crédit n'a été utilisé.";
+  const maj = s => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.');
+  const quitte = "La recherche s'est arrêtée parce que l'écran s'est mis en veille ou que tu as changé d'application." + rien + " Relance-la et garde l'écran ouvert jusqu'à la fin.";
+  if (/failed to fetch|load failed|networkerror|network connection|internet connection|err_|aborted|abort|interrompu/i.test(m))
+    return pageQuittee
+      ? "La recherche s'est arrêtée parce que l'écran s'est mis en veille ou que tu as changé d'application." + rien + " Relance-la et garde l'écran ouvert jusqu'à la fin."
+      : "La connexion a été coupée pendant la recherche." + rien + " Vérifie ton réseau, puis relance.";
+  if (/overload|surcharg|\b529\b/i.test(m)) return "Le service d'analyse est très demandé en ce moment." + rien + " Réessaie dans une minute.";
+  if (/rate.?limit|\b429\b|trop d'appels/i.test(m)) return "Trop de recherches d'un coup." + rien + " Patiente une minute avant de relancer.";
+  if (/\b524\b|délai dépassé|timeout|timed out/i.test(m)) return "La recherche a pris trop de temps." + rien + " Relance-la ; si ça se répète, décoche la recherche approfondie.";
+  if (/json|unexpected token|unexpected end|incomplète/i.test(m)) return "La réponse est arrivée incomplète." + rien + " Relance la recherche.";
+  if (/session|connexion requise|reconnect/i.test(m)) return "Ta session a expiré : reconnecte-toi à ton espace, puis relance.";
+  if (/crédit/i.test(m)) return maj(m);
+  if (/[àâçéèêëîïôûùü]|\b(le|la|les|une?|des|ton|ta|pas|est)\b/i.test(m)) return maj(m) + rien;
+  return pageQuittee ? quitte : "Un souci technique a interrompu la recherche." + rien + " Relance-la dans un instant.";
+}
+const echec = e => `<div class="warn">${messageClair(e)}</div>
+  <details class="coulisses"><summary>Détail technique</summary><div><p>${String(e?.message || e).replace(/</g, '&lt;')}</p></div></details>`;
 
 /* Les coûts d'IA se comptent en crédits, jamais en euros : 1 crédit = 1 recherche lancée. La
    recherche approfondie en vaut deux, l'avis de l'expert est inclus. Ce tableau reprend celui du
@@ -1476,7 +1560,7 @@ celle du nouveau modèle.`;
     }
   } catch (e) {
     fin1();
-    $('#sortie1').innerHTML = `<div class="warn">échec : ${e.message}</div>`;
+    $('#sortie1').innerHTML = echec(e);
   }
   b.disabled = false;
 };
@@ -1715,7 +1799,7 @@ $('#raconter').onclick = async () => {
     rendreSynthese();
   } catch (e) {
     fin();
-    $('#sortie-hist').innerHTML = `<div class="warn">échec : ${e.message}</div>`;
+    $('#sortie-hist').innerHTML = echec(e);
   }
   b.disabled = false;
 };
@@ -1904,7 +1988,7 @@ async function lancerMarche(demande) {
     $('#export').disabled = false;
   } catch (e) {
     fin();
-    $('#sortie-marche').innerHTML = `<div class="warn">échec : ${e.message}</div>`;
+    $('#sortie-marche').innerHTML = echec(e);
   }
   b.disabled = false;
   b.textContent = "Relancer la recherche des prix";
@@ -2776,7 +2860,7 @@ async function lancerAvis(auto) {
     afficherAvis();
   } catch (e) {
     fin();
-    z.innerHTML = `<div class="warn">avis indisponible : ${e.message}</div>`;
+    z.innerHTML = echec(e);
   }
   avisEnCours = false;
 }

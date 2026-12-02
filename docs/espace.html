@@ -691,6 +691,8 @@
     .mosaique{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;padding:4px 12px 16px}
     .panneau-tete,.panneau-corps{padding-left:18px;padding-right:18px}
     .panneau-tete h2,.outils h2{font-size:22px}
+    .panneau-tete{flex-wrap:wrap;row-gap:2px}
+    .panneau-tete .legende{margin-left:0;flex-basis:100%;text-align:left}
   }
   @media(max-width:620px){
     .c-corps{padding:12px 12px 14px}
@@ -790,6 +792,83 @@
   @media(max-width:620px){.attente-v2{grid-template-columns:1fr;padding:22px}.attente-v2 .scene{display:none}.attente-v2 .quoi{font-size:22px}}
   @media(prefers-reduced-motion:reduce){.attente-v2 .loupe,.attente-v2 .carte,.certi i u{animation:none}}
 
+
+  /* =====================================================================================
+     Retours de Florine, 2e série (téléphone). Sur iPhone, le champ date garde une largeur
+     propre et poussait la page de côté : on le ramène à la taille des autres champs, et la
+     page ne peut plus glisser latéralement (clip ne casse pas les éléments collés en haut).
+     ===================================================================================== */
+  html,body{max-width:100%;overflow-x:clip}
+  input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;
+    box-sizing:border-box;text-align:left;line-height:46px;background:#fff}
+  input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+  img,svg,video{max-width:100%}
+
+  /* L'en-tête est le même sur les deux pages : la marque à gauche, le solde de crédits et
+     l'action à droite, tout centré sur la même ligne de 60 px. */
+  .pastille-credits{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;
+    background:var(--marine-pale);color:var(--marine);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .pastille-credits::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--jaune);box-shadow:0 0 0 3px #fff3c4}
+
+  @media(max-width:900px){
+    .barre{height:60px;padding:0 10px 0 16px;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
+    .barre-tete{display:flex;align-items:center;gap:8px;height:60px}
+    .barre-tete .logo{height:32px;width:auto;flex:0 0 auto;margin-right:auto}
+    .barre-tete .barre-ecran{display:none}
+    .barre-tete .barre-action{margin-left:0}
+    #ajout-mobile{height:36px;padding:0 14px;font-size:13.5px;align-self:center;margin:0}
+    .menu{order:9;width:40px;height:40px;margin-left:2px;border-radius:10px}
+    .barre.ouverte .barre-corps{inset:60px 0 0 0}
+  }
+  @media(max-width:380px){.barre{padding:0 6px 0 12px}.barre-tete .logo{height:28px}#credits-tete{padding:0 10px}}
+
+  /* la porte : Google ou un code par e-mail */
+  .porte-code{margin-top:18px;text-align:left}
+  .porte-ou{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--gris);font-size:13px}
+  .porte-ou::before,.porte-ou::after{content:"";flex:1;height:1px;background:var(--bord)}
+  .porte-code label{display:block;font-size:13.5px;font-weight:600;margin:0 0 6px}
+  .porte-code input{width:100%;height:48px;border-radius:12px;font-size:16px;padding:0 14px;box-sizing:border-box}
+  #code-valeur{letter-spacing:.3em;font-size:20px;text-align:center}
+  .cta-porte{width:100%;height:50px;margin-top:10px;border-radius:14px;background:var(--cta);border-color:var(--cta);color:#fff;font-weight:700;font-size:15.5px}
+  #code-autre{display:block;margin:12px auto 0;min-height:40px}
+  @media (hover:hover) and (pointer:fine){.cta-porte:hover:not(:disabled){background:var(--cta-fonce);border-color:var(--cta-fonce)}}
+
+  /* mon compte */
+  #vue-compte>.panneau{margin-bottom:var(--gap)}
+  .compte-corps{display:flex;align-items:center;gap:20px;padding:26px!important}
+  .compte-avatar{flex:0 0 72px;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--marine);color:#fff;
+    font-family:var(--titre);font-size:34px}
+  .compte-nom{font-family:var(--titre);font-size:28px;line-height:1.15;margin:0}
+  .compte-mail{margin:4px 0 0;font-size:15px}
+  .compte-infos .aide{margin:6px 0 0}
+  .ligne-champ{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .ligne-champ input{flex:1 1 260px;min-width:0;height:46px;border-radius:12px;padding:0 14px;font-size:15px}
+  .ligne-champ button{height:46px;border-radius:12px;padding:0 20px}
+  .ligne-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .zone-danger{box-shadow:0 0 0 1px #f3cfe0,var(--ombre)!important}
+  .zone-danger h2{color:var(--rose-texte)}
+  .zone-danger button.danger{background:var(--rose-texte);border-color:var(--rose-texte);color:#fff;font-weight:700}
+  .zone-danger button.danger:disabled{background:var(--actif);border-color:var(--actif);color:var(--gris)}
+  @media(min-width:901px){#credits-tete{display:none!important}}
+  .nom.lien{font-weight:600;text-align:left;padding:0;min-height:0;height:auto;color:inherit;text-decoration:none}
+  @media(max-width:620px){.compte-corps{flex-direction:column;align-items:flex-start}.ligne-champ button{width:100%}}
+
+  /* enchères : la section s'explique */
+  .encheres-intro{margin-bottom:var(--gap)}
+  .encheres-etapes{list-style:none;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:etape}
+  .encheres-etapes li{counter-increment:etape;position:relative;padding:18px 18px 18px 64px;border-radius:14px;background:var(--releve);font-size:14px;line-height:1.55}
+  .encheres-etapes li::before{content:counter(etape);position:absolute;left:18px;top:16px;width:32px;height:32px;border-radius:50%;
+    display:grid;place-items:center;background:var(--marine);color:#fff;font-family:var(--titre);font-size:18px}
+  .encheres-etapes li:nth-child(2)::before{background:var(--bleu)}
+  .encheres-etapes li:nth-child(3)::before{background:var(--cta)}
+  .encheres-etapes b{display:block;font-size:15px;margin-bottom:4px}
+  .encheres-etapes span{color:var(--gris)}
+  .encheres-intro.replie .encheres-etapes li span{display:none}
+  .encheres-intro.replie .encheres-etapes li{padding:14px 14px 14px 58px}
+  .encheres-intro.replie .encheres-etapes li::before{top:10px}
+  @media(max-width:900px){.encheres-etapes{grid-template-columns:1fr}}
+  .warn::first-letter,.info::first-letter{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -798,11 +877,12 @@
 <div class="app" id="espace" hidden>
   <aside class="barre" id="barre">
     <div class="barre-tete">
-      <button class="menu" id="menu" aria-expanded="false" aria-controls="barre-corps" aria-label="ouvrir le menu">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
       <img class="logo" src="../logo/horizontal.png" alt="Le Collectionnaire">
       <span class="barre-ecran" id="barre-ecran">Ma collection</span>
+      <a class="pastille-credits barre-action" id="credits-tete" href="espace.html?vue=credits" hidden></a>
       <button class="second petit barre-action" id="ajout-mobile">Ajouter</button>
+      <button class="menu" id="menu" aria-expanded="false" aria-controls="barre-corps" aria-label="ouvrir le menu">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
     </div>
     <div class="barre-corps" id="barre-corps">
       <p class="portee" id="portee">Collection</p>
@@ -822,6 +902,9 @@
         <button data-vue="credits">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="8" cy="4.5" rx="5.5" ry="2.5"/><path d="M2.5 4.5v7c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-7M2.5 8c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5"/></svg>
           Crédits<em id="n-credits"></em></button>
+        <button data-vue="compte">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2"/></svg>
+          Mon compte</button>
       </nav>
       <p class="nav-groupe">Outils</p>
       <div class="nav">
@@ -831,7 +914,7 @@
       </div>
       <div class="compte" id="compte" hidden>
         <span class="initiale" id="initiale" aria-hidden="true"></span>
-        <span class="qui"><span class="nom" id="nom-compte"></span>
+        <span class="qui"><button class="lien nom" id="nom-compte" data-aller="compte" title="Mon compte"></button>
         <button class="lien" id="deconnexion">Se déconnecter</button></span>
       </div>
     </div>
@@ -846,8 +929,8 @@
       <div class="titre-actions">
         <span class="tampon" id="tampon"></span>
         <button id="ajouter-objet">Ajouter un objet</button>
-        <button class="second" id="tout-relire" hidden>Relire toutes les ventes</button>
-        <button id="suivre-lot" hidden>Suivre un lot par son adresse</button>
+        <button class="second" id="tout-relire" hidden>Mettre à jour les résultats</button>
+        <button id="suivre-lot" hidden>Suivre une vente aux enchères</button>
       </div>
     </div>
 
@@ -881,10 +964,66 @@
     </section>
 
     <section id="vue-encheres" hidden>
-      <p class="aide" id="etat-tournee" style="margin:-8px 0 16px">Chaque matin, Le Collectionnaire relit les ventes passées et relève les résultats.</p>
+      <section class="panneau encheres-intro" id="encheres-intro">
+        <div class="panneau-tete"><h2>À quoi sert ce suivi ?</h2></div>
+        <ol class="encheres-etapes panneau-corps">
+          <li><b>Tu repères une vente aux enchères</b>
+            <span>Un objet comme le tien passe dans une maison de ventes ou sur un site d'enchères. Colle l'adresse
+              du lot, ou laisse Le Collectionnaire en chercher depuis la fiche de ton objet.</span></li>
+          <li><b>On la suit pour toi</b>
+            <span>La date et l'estimation sont relevées. Trois jours avant la vente, elle apparaît dans « À regarder ».</span></li>
+          <li><b>Le prix d'adjudication compte dans la cote</b>
+            <span>Après la vente, le résultat est relu sur la page du lot. Rattaché à ton objet, il entre dans sa cote
+              comme une vente conclue.</span></li>
+        </ol>
+      </section>
+      <p class="aide" id="etat-tournee" style="margin:0 0 16px">Chaque matin, Le Collectionnaire relit les ventes passées et relève les résultats.</p>
       <div id="liste-lots"></div>
     </section>
 
+    <section id="vue-compte" hidden>
+      <section class="panneau compte-carte">
+        <div class="panneau-corps compte-corps">
+          <span class="compte-avatar" id="mc-avatar" aria-hidden="true"></span>
+          <div class="compte-infos">
+            <p class="compte-nom" id="mc-nom"></p>
+            <p class="compte-mail" id="mc-mail"></p>
+            <p class="aide" id="mc-depuis"></p>
+          </div>
+        </div>
+      </section>
+      <section class="panneau">
+        <div class="panneau-tete"><h2>Mes informations</h2></div>
+        <form class="panneau-corps" id="mc-form" novalidate>
+          <label for="mc-nom-champ">Le nom affiché dans ton espace</label>
+          <div class="ligne-champ"><input type="text" id="mc-nom-champ" maxlength="80" autocomplete="name">
+            <button type="submit" id="mc-enregistrer">Enregistrer</button></div>
+          <p class="aide">Ton adresse e-mail sert à te connecter : elle ne se change pas ici. Pour en utiliser une autre,
+             connecte-toi avec elle, puis supprime cet espace-ci si tu n'en veux plus.</p>
+          <div id="mc-etat"></div>
+        </form>
+      </section>
+      <section class="panneau">
+        <div class="panneau-tete"><h2>Mes données</h2></div>
+        <div class="panneau-corps">
+          <p class="aide" style="margin-top:0">Tes objets, leurs ventes de référence, tes enchères suivies, ton journal et
+             l'historique de tes crédits, dans un fichier que tu gardes chez toi.</p>
+          <div class="ligne-actions"><button class="second" id="mc-export">Télécharger mes données</button>
+            <button class="second" id="mc-deconnexion">Se déconnecter</button></div>
+        </div>
+      </section>
+      <section class="panneau zone-danger">
+        <div class="panneau-tete"><h2>Supprimer mon espace</h2></div>
+        <form class="panneau-corps" id="mc-supprimer" novalidate>
+          <p class="aide" style="margin-top:0">Tout est effacé définitivement : objets, photos, ventes, enchères suivies, journal.
+             Les crédits restants sont perdus. Télécharge tes données avant si tu veux les garder.</p>
+          <label for="mc-confirmation">Pour confirmer, recopie ton adresse e-mail</label>
+          <div class="ligne-champ"><input type="email" id="mc-confirmation" autocomplete="off">
+            <button type="submit" class="danger" id="mc-supprimer-bouton" disabled>Supprimer définitivement</button></div>
+          <div id="mc-supprimer-etat"></div>
+        </form>
+      </section>
+    </section>
     <section id="vue-credits" hidden>
       <div id="credits-solde"></div>
       <section class="panneau" style="margin-bottom:var(--gap)">
@@ -911,9 +1050,23 @@
     <p>Tes objets, leur cote dans le temps et les enchères que tu suis, au même endroit,
        derrière une porte fermée.</p>
     <div id="bouton-google"></div>
+    <div class="porte-code" id="porte-code" hidden>
+      <p class="porte-ou"><span>ou avec ton adresse e-mail</span></p>
+      <form id="code-demande" novalidate>
+        <label for="code-email">Ton adresse e-mail</label>
+        <input type="email" id="code-email" autocomplete="email" inputmode="email" placeholder="prenom@exemple.fr" required>
+        <button type="submit" class="cta-porte">Recevoir mon code</button>
+      </form>
+      <form id="code-saisie" hidden novalidate>
+        <label for="code-valeur">Le code à six chiffres reçu par e-mail</label>
+        <input type="text" id="code-valeur" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" required>
+        <button type="submit" class="cta-porte">Me connecter</button>
+        <button type="button" class="lien" id="code-autre">Changer d'adresse ou renvoyer un code</button>
+      </form>
+    </div>
     <div id="porte-etat"></div>
-    <p class="rassure aide">Connexion par ton compte Google : aucun mot de passe n'est stocké ici, et seules
-       les adresses autorisées entrent. Tu restes connectée un mois.</p>
+    <p class="rassure aide" id="porte-rassure">Connexion par ton compte Google : aucun mot de passe n'est stocké ici, et seules
+       les adresses invitées entrent. Tu restes connectée un mois.</p>
     <div class="diag" id="diag" hidden></div>
   </div>
 </section>
@@ -1154,13 +1307,30 @@ async function api(chemin, { method = 'GET', corps, brut } = {}) {
     return r;
   }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 || (r.status === 403 && /autoris/.test(j.erreur || ''))) {
+  if (r.status === 401 || (r.status === 403 && /autoris|accès au Collectionnaire/.test(j.erreur || ''))) {
     deconnecter(j.erreur || "ta session a expiré, reconnecte-toi");
     throw new Error(j.erreur || 'session expirée');
   }
-  if (!r.ok) throw new Error(j.erreur || `erreur ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(j.erreur || `le service a répondu une erreur (${r.status})`), { statut: r.status });
   return j;
 }
+
+/* Les erreurs se lisent en français, sans jargon : une coupure de réseau, un service saturé,
+   une session expirée disent ce qui s'est passé et quoi faire. Un message déjà rédigé par le
+   coffre (en français) est gardé tel quel, avec une majuscule. */
+function messageClair(e) {
+  const m = String((e && (e.message || e)) || '').trim();
+  const maj = s => s ? s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.') : s;
+  if (/failed to fetch|load failed|networkerror|network connection|internet connection|err_|aborted|abort/i.test(m))
+    return "La connexion a été coupée. Vérifie ton réseau, puis réessaie.";
+  if (/overload|surcharg|\b529\b/i.test(m)) return "Le service est très demandé en ce moment. Réessaie dans une minute.";
+  if (/rate.?limit|\b429\b|too many/i.test(m)) return "Trop de demandes d'un coup. Patiente une minute avant de réessayer.";
+  if (/timeout|timed out|\b524\b/i.test(m)) return "Le service a mis trop de temps à répondre. Réessaie dans un instant.";
+  if (/unexpected token|unexpected end|json/i.test(m)) return "La réponse est arrivée incomplète. Réessaie dans un instant.";
+  if (/[àâçéèêëîïôûùü]|\b(le|la|les|une?|des|ton|ta|tes|pas|est)\b/i.test(m)) return maj(m);
+  return "Un souci technique a empêché l'opération. Réessaie dans un instant ; si ça se répète, préviens-nous.";
+}
+const alerter = e => alert(messageClair(e));
 
 /* ---------- 1. la porte ---------- */
 
@@ -1200,6 +1370,9 @@ async function ouvrirPorte(message) {
   if (!sante.session) manque.push("SESSION_SECRET est absent ou trop court");
   if (!sante.autorises) manque.push("aucune adresse dans AUTORISES");
   if (!sante.ia) manque.push("le coffre n'est pas relié à l'IA, liaison PASSERELLE (la recherche et la lecture des enchères ne marcheront pas)");
+  // sans compte Google : le code par e-mail, si le coffre sait envoyer des e-mails
+  $('#porte-code').hidden = !sante.connexion_code;
+  if (sante.connexion_code) $('#porte-rassure').textContent = "Avec ton compte Google, ou avec un code reçu par e-mail : aucun mot de passe n'est stocké ici, et seules les adresses invitées entrent. Tu restes connectée un mois.";
   $('#diag').hidden = !manque.length;
   $('#diag').innerHTML = manque.length ? `<b>Réglages à terminer dans Cloudflare :</b><ul>${manque.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '';
   if (!sante.google) { $('#bouton-google').innerHTML = ''; return; }
@@ -1254,9 +1427,49 @@ async function recevoirJetonGoogle(rep) {
     $('#porte-etat').innerHTML = '';
     entrer();
   } catch (e) {
-    $('#porte-etat').innerHTML = `<div class="warn">${esc(e.message)}</div>`;
+    $('#porte-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`;
   }
 }
+
+/* La porte sans Google : l'adresse, puis le code reçu. Les appels passent sans session, et une
+   erreur (mauvais code, adresse non invitée) reste affichée sans refermer le formulaire. */
+async function appelPorte(chemin, corps) {
+  let r;
+  try { r = await fetch(ESPACE + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }); }
+  catch { throw new Error("ton espace ne répond pas : vérifie ta connexion internet, puis réessaie"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || `le service a répondu une erreur (${r.status})`);
+  return j;
+}
+$('#code-demande').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('#code-email').value.trim(), b = ev.target.querySelector('button');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { $('#porte-etat').innerHTML = `<div class="warn">Cette adresse e-mail ne semble pas complète.</div>`; return; }
+  b.disabled = true; $('#porte-etat').innerHTML = attente('envoi de ton code');
+  try {
+    await appelPorte('/auth/code', { email });
+    $('#code-demande').hidden = true; $('#code-saisie').hidden = false;
+    $('#porte-etat').innerHTML = `<div class="info">Un code vient de partir vers <b>${esc(email)}</b>. Il reste valable dix minutes ; pense à regarder les indésirables.</div>`;
+    $('#code-valeur').focus();
+  } catch (e) { $('#porte-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
+  b.disabled = false;
+};
+$('#code-saisie').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('#code-email').value.trim(), code = $('#code-valeur').value.replace(/\D/g, ''), b = ev.target.querySelector('button[type=submit]');
+  if (code.length !== 6) { $('#porte-etat').innerHTML = `<div class="warn">Le code fait six chiffres.</div>`; return; }
+  b.disabled = true; $('#porte-etat').innerHTML = attente('vérification du code');
+  try {
+    const r = await appelPorte('/auth/code/verifier', { email, code });
+    session = { jeton: r.jeton, expire: r.expire, utilisateur: r.utilisateur };
+    localStorage.setItem('lc_session', JSON.stringify(session));
+    $('#porte-etat').innerHTML = '';
+    $('#code-saisie').hidden = true; $('#code-demande').hidden = false; $('#code-valeur').value = '';
+    entrer();
+  } catch (e) { $('#porte-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
+  b.disabled = false;
+};
+$('#code-autre').onclick = () => { $('#code-saisie').hidden = true; $('#code-demande').hidden = false; $('#porte-etat').innerHTML = ''; $('#code-email').focus(); };
 
 function deconnecter(message) {
   session = null;
@@ -1317,12 +1530,12 @@ async function recharger() {
     }
   } catch (e) {
     if (!session) return;
-    const motif = esc(e.message.charAt(0).toUpperCase() + e.message.slice(1));
-    if (d) $('#constat').innerHTML = `<span class="echec">${motif}. Les chiffres affichés datent du dernier chargement.
+    const motif = esc(messageClair(e));
+    if (d) $('#constat').innerHTML = `<span class="echec">${motif} Les chiffres affichés datent du dernier chargement.
       <button class="lien" id="reessayer">Réessayer</button></span>`;
     else {
       $('#constat').textContent = "Ta collection n'a pas pu être ouverte.";
-      $('#kpis').innerHTML = `<p class="vide-bloc echec">${motif}. <button class="lien" id="reessayer">Réessayer</button></p>`;
+      $('#kpis').innerHTML = `<p class="vide-bloc echec">${motif} <button class="lien" id="reessayer">Réessayer</button></p>`;
       $('#vue-objets').hidden = true;
       $('#ajouter-objet').hidden = true;
       $('#ajout-mobile').hidden = true;
@@ -1550,6 +1763,8 @@ const point = v => `<i class="voyant v-${v.c}" title="${esc(v.t)}"></i>`;
 
 function rendreTout() {
   $('#n-credits').textContent = d.credits ? d.credits.solde : '';
+  const ct = $('#credits-tete');
+  if (ct) { ct.hidden = !d.credits; if (d.credits) ct.textContent = `${d.credits.solde} crédit${d.credits.solde > 1 ? 's' : ''}`; }
   rendreArrivee();
   rendreKpis();
   rendreAlertes();
@@ -1558,7 +1773,7 @@ function rendreTout() {
 
 /* Le titre de chaque vue, sa phrase (le constat du jour) et ses actions. */
 const VUES = {
-  collection: 'Ma collection', guette: 'Je guette', encheres: 'Enchères suivies', journal: 'Journal', credits: 'Crédits',
+  collection: 'Ma collection', guette: 'Je guette', encheres: 'Enchères suivies', journal: 'Journal', credits: 'Crédits', compte: 'Mon compte',
 };
 function rendreTitre() {
   const coll = d.objets.filter(o => modeDe(o) === 'collection'), gue = d.objets.filter(o => modeDe(o) === 'achat');
@@ -1571,17 +1786,18 @@ function rendreTitre() {
     collection: constatCollection(coll),
     guette: gue.length ? `${s(gue.length, 'objet')} en vue. La cote dit si le prix demandé est juste, les enchères suivies disent quand il passe en vente.`
       : 'Range ici ce que tu aimerais acquérir : tu sauras où en sont les prix.',
-    encheres: d.lots.length ? `${s(d.lots.length, 'lot')} ${d.lots.length > 1 ? 'suivis' : 'suivi'}, dont ${suivis} à venir ou en cours.`
-      : 'Aucun lot suivi pour le moment.',
+    encheres: d.lots.length ? `${s(d.lots.length, 'vente')} ${d.lots.length > 1 ? 'suivies' : 'suivie'}, dont ${suivis} à venir ou en cours. Leurs résultats nourrissent la cote de tes objets.`
+      : "Suis les ventes aux enchères où passent des objets comme les tiens : leur résultat vient nourrir leur cote.",
     journal: 'Ce qui est arrivé à ta collection, du plus récent au plus ancien.',
     credits: "Une recherche lancée, un crédit ; la recherche approfondie en compte deux. Chaque passage de veille programmée, un crédit. L'avis de l'expert est inclus.",
+    compte: "Ton nom, tes données et ta connexion.",
   }[vue];
   const objets = vue === 'collection' || vue === 'guette';
   $('#ajouter-objet').hidden = !objets;
   $('#ajout-mobile').hidden = !objets;
   $('#tampon').hidden = vue !== 'collection';
   $('#suivre-lot').hidden = vue !== 'encheres';
-  $('#tout-relire').hidden = vue !== 'encheres';
+  $('#tout-relire').hidden = vue !== 'encheres' || !d.lots.length;
 }
 
 /* Le constat : combien de points demandent un regard, et le plus net d'entre eux. */
@@ -1716,12 +1932,66 @@ function rendreVue() {
   $('#vue-encheres').hidden = vue !== 'encheres';
   $('#vue-journal').hidden = vue !== 'journal';
   $('#vue-credits').hidden = vue !== 'credits';
+  $('#vue-compte').hidden = vue !== 'compte';
   rendreTitre();
   if (vue === 'collection' || vue === 'guette') rendreObjets();
   if (vue === 'encheres') rendreLots();
   if (vue === 'journal') rendreJournal();
   if (vue === 'credits') rendreCredits();
+  if (vue === 'compte') rendreCompte();
 }
+
+/* Mon compte : le nom affiché se change, les données se téléchargent, l'espace se supprime.
+   L'adresse ne bouge pas : c'est elle qui ouvre la porte. */
+let moi = null;
+async function rendreCompte() {
+  const u = d.utilisateur || {};
+  const peindre = m => {
+    const nom = m.nom || m.email || '';
+    $('#mc-nom').textContent = nom;
+    $('#mc-mail').textContent = m.email || '';
+    $('#mc-avatar').textContent = (nom[0] || 'C').toUpperCase();
+    $('#mc-depuis').textContent = [m.fournisseur === 'email' ? 'Connexion par code reçu par e-mail' : m.fournisseur === 'google' ? 'Connexion par ton compte Google' : '',
+      m.cree_le ? `espace ouvert le ${dateFr(m.cree_le)}` : ''].filter(Boolean).join(', ');
+    if (document.activeElement !== $('#mc-nom-champ')) $('#mc-nom-champ').value = m.nom || '';
+  };
+  peindre(moi || u);
+  try { moi = (await api('/moi')).utilisateur; peindre(moi); } catch {}
+}
+$('#mc-form').onsubmit = async ev => {
+  ev.preventDefault();
+  const b = $('#mc-enregistrer'); b.disabled = true;
+  try {
+    const r = await api('/moi', { method: 'PUT', corps: { nom: $('#mc-nom-champ').value } });
+    moi = r.utilisateur; d.utilisateur = { ...d.utilisateur, nom: moi.nom };
+    session = { ...session, jeton: r.jeton, expire: r.expire, utilisateur: { ...(session.utilisateur || {}), nom: moi.nom } };
+    try { localStorage.setItem('lc_session', JSON.stringify(session)); } catch {}
+    $('#nom-compte').textContent = moi.nom;
+    $('#mc-etat').innerHTML = `<div class="info">C'est enregistré.</div>`;
+    rendreCompte();
+  } catch (e) { $('#mc-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
+  b.disabled = false;
+};
+$('#mc-export').onclick = () => {
+  const garde = { exporte_le: new Date().toISOString(), utilisateur: d.utilisateur, objets: d.objets, ventes_de_reference: d.transactions,
+    releves: d.releves, encheres_suivies: d.lots, journal: d.journal, credits: d.credits ? { solde: d.credits.solde, mouvements: d.credits.mouvements } : null };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(garde, null, 2)], { type: 'application/json' }));
+  a.download = `le-collectionnaire-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$('#mc-deconnexion').onclick = () => deconnecter();
+$('#mc-confirmation').oninput = () => {
+  $('#mc-supprimer-bouton').disabled = $('#mc-confirmation').value.trim().toLowerCase() !== String(d.utilisateur?.email || session?.utilisateur?.email || '').toLowerCase();
+};
+$('#mc-supprimer').onsubmit = async ev => {
+  ev.preventDefault();
+  const b = $('#mc-supprimer-bouton'); b.disabled = true;
+  try {
+    await api('/moi', { method: 'DELETE', corps: { confirmation: $('#mc-confirmation').value } });
+    deconnecter("Ton espace a été supprimé. Merci d'être passée par Le Collectionnaire.");
+  } catch (e) { $('#mc-supprimer-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; b.disabled = false; }
+};
 function allerA(v) { vue = v; menu(false); rendreVue(); window.scrollTo({ top: 0 }); }
 $$('.onglets button').forEach(b => b.onclick = () => allerA(b.dataset.vue));
 $('#filtre').oninput = () => rendreObjets();
@@ -1940,9 +2210,10 @@ const LIB_PROV = { page: 'lu sur la page', recherche: 'trouvé par la recherche,
 function rendreLots() {
   if (!d.lots.length) {
     $('#liste-lots').innerHTML = `<div class="panneau"><div class="vide-liste">
-      <h3>Aucune enchère suivie</h3>
-      <p>Ouvre un objet et clique sur « Chercher des enchères » pour trouver les lots à venir et les
-         résultats récents, ou colle l'adresse d'un lot repéré.</p></div></div>`;
+      <h3>Aucune vente suivie pour l'instant</h3>
+      <p>Le plus simple : ouvre un objet de ta collection et clique sur « Chercher des enchères ». Tu peux aussi
+         coller l'adresse d'un lot repéré avec « Suivre une vente aux enchères ».</p></div></div>`;
+    $('#encheres-intro').classList.remove('replie');
     return;
   }
   const groupes = [
@@ -1950,6 +2221,7 @@ function rendreLots() {
     ['À relever ou à confirmer', 'ventes passées, résultat attendu', l => ['a_relever', 'a_verifier', 'sans_resultat'].includes(l.statut), (a, b) => (b.date_vente || '').localeCompare(a.date_vente || '')],
     ['Résultats', 'adjugés, invendus, retirés', l => ['adjuge', 'invendu', 'retire'].includes(l.statut), (a, b) => (b.date_vente || '').localeCompare(a.date_vente || '')],
   ];
+  $('#encheres-intro').classList.add('replie');
   $('#liste-lots').innerHTML = groupes.map(([titre, legende, f, tri]) => {
     const l = d.lots.filter(f).sort(tri);
     return l.length ? `<section class="panneau groupe"><div class="panneau-tete"><h2>${titre}<span class="aide" style="font-weight:500;margin-left:8px">${l.length}</span></h2>
@@ -2044,7 +2316,7 @@ function rendreCredits() {
       const r = await api('/credits/offrir', { method: 'POST', corps: { email: qui, credits: +$('#of-n').value, motif: $('#of-motif').value } });
       await recharger();
       $('#of-etat').innerHTML = `<div class="info" style="margin-top:12px">Crédits offerts à ${esc(qui)}, son solde est de ${r.solde}.</div>`;
-    } catch (err) { $('#of-etat').innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+    } catch (err) { $('#of-etat').innerHTML = `<div class="warn">${esc(messageClair(err))}</div>`; }
     b.disabled = false;
   };
 }
@@ -2616,7 +2888,7 @@ $('#ed-enregistrer').onclick = async () => {
     await recharger();
     ouvrirFiche(id);
   } catch (e) {
-    $('#ed-etat').innerHTML = `<div class="warn">${esc(e.message)}</div>`;
+    $('#ed-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`;
   }
   $('#ed-enregistrer').disabled = false;
 };
@@ -2629,7 +2901,7 @@ async function supprimerObjet(id) {
     photos.delete(id); galeries.delete(id);
     $('#dlg-fiche').close();
     await recharger();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alerter(e); }
 }
 
 /* Veille à la demande sur un objet : la même passe que celle du matin. */
@@ -2646,7 +2918,7 @@ async function veillerMaintenant(id, bouton) {
     $('#fiche-veille').insertAdjacentHTML('afterbegin', `<div class="info">${b.erreur ? 'Échec : ' + esc(b.erreur)
       : `${b.nouvelles} nouvelle${b.nouvelles > 1 ? 's' : ''} vente${b.nouvelles > 1 ? 's' : ''} conclue${b.nouvelles > 1 ? 's' : ''} sur ${b.proposees} proposée${b.proposees > 1 ? 's' : ''}.`}</div>`);
   } catch (e) {
-    $('#fiche-veille').innerHTML = `<div class="warn">${esc(e.message)}.${plusDeCredits(e.message)}</div>`;
+    $('#fiche-veille').innerHTML = `<div class="warn">${esc(messageClair(e))}${plusDeCredits(e.message)}</div>`;
   }
 }
 
@@ -2663,7 +2935,7 @@ choixPhoto.onchange = async () => {
     galeries.delete(photoPour); photos.delete(photoPour);
     const o = objet(photoPour); if (o) o.a_photo = true;
     ouvrirFiche(photoPour);
-  } catch (e) { alert(e.message); }
+  } catch (e) { alerter(e); }
 };
 
 /* ---------- suivre un lot à la main ---------- */
@@ -2693,7 +2965,7 @@ $('#lot-valider').onclick = async () => {
       ${rel.lot.note ? esc(rel.lot.note) : ''}</div>`;
     setTimeout(() => { if ($('#dlg-lot').open) $('#dlg-lot').close(); vue = 'encheres'; rendreVue(); }, 1800);
   } catch (e) {
-    $('#lot-etat').innerHTML = `<div class="warn">${esc(e.message)}</div>`;
+    $('#lot-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`;
   }
   $('#lot-valider').disabled = false;
 };
@@ -2727,7 +2999,7 @@ $('#res-valider').onclick = async () => {
       corps: { etat, prix: etat === 'adjuge' ? p : null, devise: $('#res-devise').value, frais_inclus: f === 'oui' ? true : f === 'non' ? false : null } });
     $('#dlg-resultat').close();
     await recharger();
-  } catch (e) { $('#res-etat-msg').innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
+  } catch (e) { $('#res-etat-msg').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
   $('#res-valider').disabled = false;
 };
 
@@ -2739,7 +3011,7 @@ async function relireLot(id, bouton) {
     if (ficheOuverte && $('#dlg-fiche').open) ouvrirFiche(ficheOuverte);
   } catch (e) {
     if (bouton) { bouton.disabled = false; bouton.textContent = 'Relire la page'; }
-    alert(e.message);
+    alerter(e);
   }
 }
 
@@ -2751,7 +3023,7 @@ $('#tout-relire').onclick = async () => {
     const r = await api('/tournee', { method: 'POST' });
     $('#etat-tournee').textContent = `${r.relus} page${r.relus > 1 ? 's' : ''} relue${r.relus > 1 ? 's' : ''}, ${r.adjuges} nouveau${r.adjuges > 1 ? 'x' : ''} résultat${r.adjuges > 1 ? 's' : ''}${r.erreurs ? `, ${r.erreurs} en échec` : ''}.`;
     await recharger();
-  } catch (e) { $('#etat-tournee').textContent = e.message; }
+  } catch (e) { $('#etat-tournee').textContent = messageClair(e); }
   b.disabled = false;
 };
 
@@ -2842,7 +3114,7 @@ async function lancerRecherche() {
     afficherPropositions(rep.json.lecture, ecartes, rep.recherches);
   } catch (e) {
     fin();
-    $('#rech-sortie').innerHTML = `<div class="warn">échec : ${esc(e.message)}</div>`;
+    $('#rech-sortie').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`;
   }
   $('#rech-lancer').disabled = false;
   $('#rech-lancer').textContent = 'Relancer la recherche';
@@ -3175,7 +3447,7 @@ async function rangerArrivee(a, cible) {
     await recharger();
     ouvrirFiche(id);
   } catch (e) {
-    $('#arr-etat').innerHTML = `<div class="warn">${esc(e.message)}</div>`;
+    $('#arr-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`;
     $('#arr-ranger').disabled = false;
   }
 }
@@ -3190,7 +3462,7 @@ document.addEventListener('click', e => {
     if (v.annulerVeille) { brouillonVeille = null; return rendreReglageVeille(o); }
     bv.disabled = true;
     const reglage = v.arreterVeille ? { rythme: 'arretee', jour_veille: o.donnees.jour_veille } : reglageAffiche(o);
-    return enregistrerVeille(o.id, reglage).catch(err => { alert(err.message); bv.disabled = false; });
+    return enregistrerVeille(o.id, reglage).catch(err => { alerter(err); bv.disabled = false; });
   }
   const b = e.target.closest('[data-fiche],[data-ajout],[data-modifier],[data-supprimer],[data-chercher],[data-suivre-pour],[data-relire],[data-resultat],[data-retirer-lot],[data-retirer-vente],[data-fermer],[data-veille],[data-ajout-photo],[data-suppr-photo],[data-voir],[data-note],[data-suppr-note],[data-aller]');
   if (!b) return;
@@ -3212,29 +3484,29 @@ document.addEventListener('click', e => {
     if (!confirm('Retirer cette vue de la fiche ?')) return;
     const id = ficheOuverte;
     return api(`/objets/${encodeURIComponent(id)}/photos/${encodeURIComponent(x.supprPhoto)}`, { method: 'DELETE' })
-      .then(() => { galeries.delete(id); photos.delete(id); return recharger(); }).then(() => ouvrirFiche(id)).catch(err => alert(err.message));
+      .then(() => { galeries.delete(id); photos.delete(id); return recharger(); }).then(() => ouvrirFiche(id)).catch(err => alerter(err));
   }
   if (x.note) {
     const texte = $('#note-texte').value.trim();
     if (!texte) return;
     b.disabled = true;
     return majDonnees(x.note, dn => ({ ...dn, notes_datees: [...(dn.notes_datees || []), { id: nouvelId(), date: aujourdhui(), texte }] }))
-      .then(() => ouvrirFiche(x.note)).catch(err => { alert(err.message); b.disabled = false; });
+      .then(() => ouvrirFiche(x.note)).catch(err => { alerter(err); b.disabled = false; });
   }
   if (x.supprNote) {
     const id = ficheOuverte;
     return majDonnees(id, dn => ({ ...dn, notes_datees: (dn.notes_datees || []).filter(n => n.id !== x.supprNote) }))
-      .then(() => ouvrirFiche(id)).catch(err => alert(err.message));
+      .then(() => ouvrirFiche(id)).catch(err => alerter(err));
   }
   if (x.retirerLot) {
     if (!confirm('Ne plus suivre ce lot ? Une vente déjà relevée reste dans ton historique.')) return;
     return api('/lots/' + encodeURIComponent(x.retirerLot), { method: 'DELETE' }).then(recharger)
-      .then(() => { if (ficheOuverte && $('#dlg-fiche').open) ouvrirFiche(ficheOuverte); }).catch(err => alert(err.message));
+      .then(() => { if (ficheOuverte && $('#dlg-fiche').open) ouvrirFiche(ficheOuverte); }).catch(err => alerter(err));
   }
   if (x.retirerVente) {
     if (!confirm("Retirer cette vente de l'historique de l'objet ? Elle sortira de sa cote.")) return;
     return api('/transactions/' + encodeURIComponent(x.retirerVente), { method: 'DELETE' }).then(recharger)
-      .then(() => ficheOuverte && ouvrirFiche(ficheOuverte)).catch(err => alert(err.message));
+      .then(() => ficheOuverte && ouvrirFiche(ficheOuverte)).catch(err => alerter(err));
   }
 });
 document.addEventListener('change', e => {
@@ -3252,12 +3524,12 @@ document.addEventListener('change', e => {
       coche.checked ? s.add(i) : s.delete(i);
       a.coches = [...s];
       return { ...dn, authenticite: a };
-    }).catch(err => alert(err.message));
+    }).catch(err => alerter(err));
   }
   const s = e.target.closest('[data-lier]');
   if (!s) return;
   api('/lots/' + encodeURIComponent(s.dataset.lier), { method: 'PUT', corps: { objet_id: s.value || null } })
-    .then(recharger).catch(err => alert(err.message));
+    .then(recharger).catch(err => alerter(err));
 });
 $('#ajouter-objet').onclick = () => { location.href = lienAjout(); };
 $('#ajout-main').onclick = () => ouvrirEdition(null);
