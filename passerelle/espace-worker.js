@@ -3,9 +3,11 @@
    Ce worker Cloudflare fait trois choses, et rien d'autre :
 
    1. Il ouvre la porte. La connexion passe par le compte Google de la collectionneuse
-      (SSO). Le jeton signé par Google est vérifié ici, avec les clés publiques de Google,
-      puis l'adresse est comparée à la liste AUTORISES. Personne d'autre n'entre, même
-      avec un compte Google valide. Aucun mot de passe n'est stocké nulle part.
+      (SSO) : le jeton signé par Google est vérifié ici, avec les clés publiques de Google.
+      Sans compte Google, elle entre avec son adresse e-mail et un mot de passe, dont seule
+      l'empreinte est gardée (jamais le mot de passe lui-même), ou avec un code reçu par
+      e-mail quand l'envoi d'e-mails est réglé. Dans tous les cas, l'adresse est comparée à
+      la liste AUTORISES : personne d'autre n'entre.
 
    2. Il garde la collection. Objets, photos, relevés de cote, ventes conclues et lots
       d'enchères suivis vivent dans une base D1 (SQLite chez Cloudflare), rangés par
@@ -55,7 +57,7 @@
    Aucune place de marché n'est nommée dans ce code : la lecture d'un lot est générique,
    comme le reste du moteur. */
 
-const VERSION = "espace-2.1";
+const VERSION = "espace-2.2";
 const DUREE_SESSION = 30 * 24 * 3600;             // trente jours, prolongés à chaque visite
 const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISS = ["accounts.google.com", "https://accounts.google.com"];
@@ -113,6 +115,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS mouvements_credits_email ON mouvements_credits(email, id)`,
   `CREATE TABLE IF NOT EXISTS codes_connexion (email TEXT PRIMARY KEY, empreinte TEXT NOT NULL,
      expire INTEGER NOT NULL, essais INTEGER NOT NULL DEFAULT 0, cree_le TEXT)`,
+  `CREATE TABLE IF NOT EXISTS mots_de_passe (email TEXT PRIMARY KEY, empreinte TEXT NOT NULL, sel TEXT NOT NULL,
+     tours INTEGER NOT NULL, provisoire INTEGER NOT NULL DEFAULT 0, essais INTEGER NOT NULL DEFAULT 0,
+     bloque_jusqua INTEGER NOT NULL DEFAULT 0, maj_le TEXT)`,
 ];
 
 let basePrete = null;
@@ -1546,19 +1551,87 @@ async function verifierCode(brut, codeBrut, env) {
   }
   await db.prepare(`DELETE FROM codes_connexion WHERE email = ?`).bind(email).run();
   if (!estAutorise(email, env)) throw new Erreur(403, PAS_INSCRITE(email));
+  return accueillirParEmail(db, email, "email");
+}
+/* Ouvre (ou retrouve) l'espace d'une adresse entrée sans Google. */
+async function accueillirParEmail(db, email, fournisseur) {
   const tt = maintenant();
   const ancien = await db.prepare(`SELECT nom, photo FROM utilisateurs WHERE email = ?`).bind(email).first();
   const nom = ancien?.nom || email.split("@")[0];
-  await db.prepare(`INSERT INTO utilisateurs (email, nom, photo, fournisseur, cree_le, vu_le) VALUES (?, ?, '', 'email', ?, ?)
-                    ON CONFLICT(email) DO UPDATE SET vu_le = excluded.vu_le`).bind(email, nom, tt, tt).run();
+  await db.prepare(`INSERT INTO utilisateurs (email, nom, photo, fournisseur, cree_le, vu_le) VALUES (?, ?, '', ?, ?, ?)
+                    ON CONFLICT(email) DO UPDATE SET vu_le = excluded.vu_le`).bind(email, nom, fournisseur, tt, tt).run();
   return { email, nom, photo: ancien?.photo || "" };
+}
+
+/* ---------- la connexion par mot de passe, pour qui n'a pas de compte Google ----------
+   Le mot de passe n'est jamais gardé : seule son empreinte PBKDF2 (sel tiré au hasard) l'est.
+   Le nombre de tours est rangé avec chaque empreinte, pour pouvoir le relever plus tard sans
+   rien casser ; il reste modéré pour tenir dans les 10 ms de calcul du forfait gratuit.
+   L'administrateur crée un mot de passe provisoire, la personne le remplace dans Mon compte.
+   Cinq essais ratés bloquent l'adresse un quart d'heure. La liste AUTORISES décide toujours. */
+const MDP_TOURS = 20000, MDP_ESSAIS = 5, MDP_BLOCAGE = 15 * 60, MDP_MIN = 8;
+async function empreinteMdp(mdp, sel, tours) {
+  const cle = await crypto.subtle.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sel, iterations: tours }, cle, 256);
+  return b64url(new Uint8Array(bits));
+}
+async function poserMdp(db, email, mdp, provisoire) {
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  await db.prepare(`INSERT INTO mots_de_passe (email, empreinte, sel, tours, provisoire, essais, bloque_jusqua, maj_le)
+                    VALUES (?, ?, ?, ?, ?, 0, 0, ?)
+                    ON CONFLICT(email) DO UPDATE SET empreinte = excluded.empreinte, sel = excluded.sel, tours = excluded.tours,
+                      provisoire = excluded.provisoire, essais = 0, bloque_jusqua = 0, maj_le = excluded.maj_le`)
+    .bind(email, await empreinteMdp(mdp, sel, MDP_TOURS), b64url(sel), MDP_TOURS, provisoire ? 1 : 0, maintenant()).run();
+}
+async function connexionMdp(brut, mdpBrut, env) {
+  const email = String(brut || "").trim().toLowerCase(), mdp = String(mdpBrut || "");
+  if (!adresseValide(email) || !mdp) throw new Erreur(400, "renseigne ton adresse e-mail et ton mot de passe");
+  if (mdp.length > 200) throw new Erreur(400, "ce mot de passe est trop long");
+  if (!estAutorise(email, env)) throw new Erreur(403, PAS_INSCRITE(email));
+  const db = await base(env);
+  const r = await db.prepare(`SELECT * FROM mots_de_passe WHERE email = ?`).bind(email).first();
+  const t = Math.floor(Date.now() / 1000);
+  if (!r) throw new Erreur(401, "aucun mot de passe n'a encore été créé pour cette adresse : demande-le à l'équipe qui t'a invitée");
+  if (r.bloque_jusqua > t) {
+    const min = Math.ceil((r.bloque_jusqua - t) / 60);
+    throw new Erreur(429, `trop d'essais ratés : réessaie dans ${min} minute${min > 1 ? "s" : ""}`);
+  }
+  if (!egal(r.empreinte, await empreinteMdp(mdp, octetsB64(r.sel), r.tours))) {
+    const essais = r.essais + 1, bloque = essais >= MDP_ESSAIS, reste = MDP_ESSAIS - essais;
+    await db.prepare(`UPDATE mots_de_passe SET essais = ?, bloque_jusqua = ? WHERE email = ?`)
+      .bind(bloque ? 0 : essais, bloque ? t + MDP_BLOCAGE : 0, email).run();
+    throw new Erreur(401, bloque ? "mot de passe incorrect : après cinq essais, l'accès est bloqué un quart d'heure"
+      : `mot de passe incorrect, il te reste ${reste} essai${reste > 1 ? "s" : ""}`);
+  }
+  if (r.essais) await db.prepare(`UPDATE mots_de_passe SET essais = 0 WHERE email = ?`).bind(email).run();
+  return { ...(await accueillirParEmail(db, email, "mot_de_passe")), provisoire: !!r.provisoire };
+}
+async function changerMdp(u, brut, env) {
+  const mdp = String(brut || "");
+  if (mdp.length < MDP_MIN) throw new Erreur(400, `choisis un mot de passe d'au moins ${MDP_MIN} caractères`);
+  if (mdp.length > 200) throw new Erreur(400, "ce mot de passe est trop long");
+  await poserMdp(await base(env), u.email, mdp, false);
+  return { ok: true, mot_de_passe: true, provisoire: false };
+}
+/* Mot de passe provisoire créé par l'administrateur, montré une seule fois, jamais gardé en clair. */
+async function mdpProvisoire(brut, env) {
+  const email = String(brut || "").trim().toLowerCase();
+  if (!adresseValide(email)) throw new Erreur(400, "cette adresse e-mail ne semble pas complète");
+  if (!estAutorise(email, env)) throw new Erreur(403, `l'adresse ${email} n'est pas dans la liste AUTORISES du worker : ajoute-la d'abord`);
+  const alpha = "abcdefghjkmnpqrstuvwxyz23456789";
+  const tirage = crypto.getRandomValues(new Uint8Array(12));
+  const brutMdp = Array.from(tirage, o => alpha[o % alpha.length]).join("");
+  const mdp = `${brutMdp.slice(0, 4)}-${brutMdp.slice(4, 8)}-${brutMdp.slice(8)}`;
+  await poserMdp(await base(env), email, mdp, true);
+  return { ok: true, email, mot_de_passe: mdp };
 }
 
 /* ---------- mon compte ---------- */
 async function lireMoi(u, env) {
   const db = await base(env);
   const r = await db.prepare(`SELECT email, nom, photo, fournisseur, cree_le FROM utilisateurs WHERE email = ?`).bind(u.email).first();
-  return r || { email: u.email, nom: u.nom };
+  const m = await db.prepare(`SELECT provisoire FROM mots_de_passe WHERE email = ?`).bind(u.email).first();
+  return { ...(r || { email: u.email, nom: u.nom }), mot_de_passe: !!m, provisoire: !!m?.provisoire, admin: estAdmin(u.email, env) };
 }
 async function renommer(u, brut, env) {
   const nom = court(String(brut || "").replace(/[<>]/g, "").trim(), 80);
@@ -1574,7 +1647,7 @@ async function supprimerCompte(u, confirmation, env) {
     throw new Erreur(400, "recopie exactement ton adresse e-mail pour confirmer");
   const db = await base(env);
   const tables = ["photos", "objets", "releves", "transactions", "lots", "journal", "veille", "anomalies",
-                  "mouvements_credits", "codes_connexion", "utilisateurs"];
+                  "mouvements_credits", "codes_connexion", "mots_de_passe", "utilisateurs"];
   await db.batch([
     ...tables.map(n => db.prepare(`DELETE FROM ${n} WHERE email = ?`).bind(u.email)),
     db.prepare(`UPDATE credits SET solde = 0 WHERE email = ?`).bind(u.email),
@@ -1605,7 +1678,8 @@ async function aiguiller(req, env, cors) {
       autorises: listeEnv(env.AUTORISES).length, session: !!(env.SESSION_SECRET && env.SESSION_SECRET.length >= 24),
       ia: iaPrete(env), origines: listeEnv(env.ORIGINES).length,
       email: !!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR), prestataire: !!env.EMAIL_PRESTATAIRE,
-      connexion_code: !!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR && env.SESSION_SECRET), ouvert: listeEnv(env.AUTORISES).includes("*"),
+      connexion_code: !!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR && env.SESSION_SECRET),
+      connexion_mdp: !!(env.SESSION_SECRET && env.SESSION_SECRET.length >= 24), ouvert: listeEnv(env.AUTORISES).includes("*"),
       paiement: !!env.STRIPE_WEBHOOK_SECRET,
     }, 200, cors);
   }
@@ -1629,6 +1703,14 @@ async function aiguiller(req, env, cors) {
                   utilisateur: g }, 200, cors);
   }
 
+  // sans compte Google, avec un mot de passe : la même porte, la même liste
+  if (chemin === "/auth/mdp" && m === "POST") {
+    const c = await lireCorps(req);
+    const g = await connexionMdp(c.email, c.mot_de_passe, env);
+    return json({ jeton: await creerSession(g, env), expire: Math.floor(Date.now() / 1000) + DUREE_SESSION,
+                  utilisateur: g, provisoire: g.provisoire }, 200, cors);
+  }
+
   // tout le reste est derrière la porte
   const u = await lireSession(req, env);
   const p = chemin.split("/").filter(Boolean);
@@ -1638,6 +1720,11 @@ async function aiguiller(req, env, cors) {
     const moi = await renommer(u, (await lireCorps(req)).nom, env);
     return json({ utilisateur: moi, jeton: await creerSession({ email: u.email, nom: moi.nom }, env),
                   expire: Math.floor(Date.now() / 1000) + DUREE_SESSION }, 200, cors);
+  }
+  if (chemin === "/moi/mdp" && m === "PUT") return json(await changerMdp(u, (await lireCorps(req)).nouveau, env), 200, cors);
+  if (chemin === "/admin/mdp" && m === "POST") {
+    if (!estAdmin(u.email, env)) throw new Erreur(403, "réservé à l'administrateur");
+    return json(await mdpProvisoire((await lireCorps(req)).email, env), 200, cors);
   }
   if (chemin === "/moi" && m === "DELETE") return json(await supprimerCompte(u, (await lireCorps(req)).confirmation, env), 200, cors);
   if (chemin === "/espace" && m === "GET") return json(await lireEspace(u, env), 200, cors);
