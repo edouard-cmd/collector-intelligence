@@ -34,7 +34,8 @@
      BASE               liaison D1, la base de la collection
      GOOGLE_CLIENT_ID   variable, identifiant client OAuth créé dans Google Cloud
      AUTORISES          variable, adresses autorisées séparées par des virgules
-                        (une entrée "@domaine.fr" ouvre tout un domaine)
+                        (une entrée "@domaine.fr" ouvre tout un domaine, une entrée "*" ouvre
+                        l'espace à toute adresse vérifiée : chacune y crée alors son compte)
      ORIGINES           variable, adresses des pages autorisées à appeler le worker
      SESSION_SECRET     secret, longue chaîne aléatoire qui signe les sessions
      PASSERELLE         liaison de service vers collector-passerelle : le coffre emprunte sa clé
@@ -54,7 +55,7 @@
    Aucune place de marché n'est nommée dans ce code : la lecture d'un lot est générique,
    comme le reste du moteur. */
 
-const VERSION = "espace-2.0";
+const VERSION = "espace-2.1";
 const DUREE_SESSION = 30 * 24 * 3600;             // trente jours, prolongés à chaque visite
 const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISS = ["accounts.google.com", "https://accounts.google.com"];
@@ -110,6 +111,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS mouvements_credits (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
      date TEXT, delta INTEGER NOT NULL, solde INTEGER, motif TEXT, ref TEXT UNIQUE)`,
   `CREATE INDEX IF NOT EXISTS mouvements_credits_email ON mouvements_credits(email, id)`,
+  `CREATE TABLE IF NOT EXISTS codes_connexion (email TEXT PRIMARY KEY, empreinte TEXT NOT NULL,
+     expire INTEGER NOT NULL, essais INTEGER NOT NULL DEFAULT 0, cree_le TEXT)`,
 ];
 
 let basePrete = null;
@@ -242,8 +245,9 @@ async function verifierJetonGoogle(credential, env) {
 function estAutorise(email, env) {
   const liste = listeEnv(env.AUTORISES);
   if (!liste.length) throw new Erreur(403, "aucune adresse autorisée : renseigner AUTORISES dans le worker");
-  return liste.some(a => a.startsWith("@") ? email.endsWith(a) : email === a);
+  return liste.some(a => a === "*" || (a.startsWith("@") ? email.endsWith(a) : email === a));
 }
+const PAS_INSCRITE = email => `l'adresse ${email} n'a pas encore accès au Collectionnaire : demande une invitation à l'équipe qui t'a fait découvrir l'application`;
 
 async function signer(texte, env) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 24)
@@ -276,7 +280,7 @@ async function lireSession(req, env) {
   try { s = JSON.parse(texteB64(charge)); } catch { throw new Erreur(401, "session illisible"); }
   if (!s.x || s.x < Math.floor(Date.now() / 1000)) throw new Erreur(401, "session expirée, se reconnecter");
   // retirer une adresse de AUTORISES ferme la porte tout de suite, même avec une session ouverte
-  if (!estAutorise(s.e, env)) throw new Erreur(403, "cette adresse n'est plus autorisée");
+  if (!estAutorise(s.e, env)) throw new Erreur(403, "cette adresse n'a plus accès au Collectionnaire");
   return { email: s.e, nom: s.n, x: s.x };
 }
 
@@ -1497,6 +1501,87 @@ async function proxyIA(req, env, cors) {
     headers: { "content-type": r.headers.get("content-type") || "application/json", "cache-control": "no-store", ...cors } });
 }
 
+/* ---------- la connexion par code, pour qui n'a pas de compte Google ----------
+   Un code à six chiffres, valable dix minutes, envoyé par Brevo. Seule son empreinte est gardée
+   (le code n'est jamais stocké en clair), cinq essais au plus, un nouvel envoi par minute au plus.
+   L'adresse passe par la même liste AUTORISES que la connexion Google. */
+const CODE_DUREE = 10 * 60, CODE_ESSAIS = 5, CODE_INTERVALLE = 60;
+const adresseValide = e => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e);
+async function empreinteCode(email, code, env) {
+  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`${email}|${code}|${env.SESSION_SECRET || ""}`))));
+}
+async function envoyerCode(brut, env) {
+  const email = String(brut || "").trim().toLowerCase();
+  if (!adresseValide(email)) throw new Erreur(400, "cette adresse e-mail ne semble pas complète");
+  if (!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR)) throw new Erreur(503, "la connexion par code n'est pas encore activée : l'envoi d'e-mails n'est pas réglé");
+  if (!estAutorise(email, env)) throw new Erreur(403, PAS_INSCRITE(email));
+  const db = await base(env);
+  const t = Math.floor(Date.now() / 1000);
+  const avant = await db.prepare(`SELECT cree_le FROM codes_connexion WHERE email = ?`).bind(email).first();
+  if (avant && t - Math.floor(Date.parse(avant.cree_le) / 1000) < CODE_INTERVALLE)
+    throw new Erreur(429, "un code vient de partir : regarde ta boîte de réception (et les indésirables) avant d'en demander un autre");
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const code = String(n).padStart(6, "0");
+  await db.prepare(`INSERT INTO codes_connexion (email, empreinte, expire, essais, cree_le) VALUES (?, ?, ?, 0, ?)
+                    ON CONFLICT(email) DO UPDATE SET empreinte = excluded.empreinte, expire = excluded.expire, essais = 0, cree_le = excluded.cree_le`)
+    .bind(email, await empreinteCode(email, code, env), t + CODE_DUREE, maintenant()).run();
+  const parti = await envoyerEmail(env, email, `ton code de connexion ${code}`, gabarit(env, "Ton code de connexion",
+    `<p style="font-size:15px;line-height:1.6">Recopie ce code sur la page de connexion. Il reste valable dix minutes.</p>
+     <p style="font-size:34px;letter-spacing:8px;font-weight:bold;margin:18px 0">${code}</p>
+     <p style="font-size:13px;color:#5a6189">Tu n'as rien demandé ? Ignore ce message : sans le code, personne n'entre.</p>`));
+  if (!parti) throw new Erreur(502, "l'e-mail n'a pas pu partir pour le moment, réessaie dans une minute");
+  return { ok: true, envoye: true };
+}
+async function verifierCode(brut, codeBrut, env) {
+  const email = String(brut || "").trim().toLowerCase(), code = String(codeBrut || "").replace(/\D/g, "");
+  if (!adresseValide(email) || code.length !== 6) throw new Erreur(400, "le code fait six chiffres");
+  const db = await base(env);
+  const r = await db.prepare(`SELECT * FROM codes_connexion WHERE email = ?`).bind(email).first();
+  const t = Math.floor(Date.now() / 1000);
+  if (!r || r.expire < t) throw new Erreur(401, "ce code a expiré : demande-en un nouveau");
+  if (r.essais >= CODE_ESSAIS) throw new Erreur(429, "trop d'essais avec ce code : demande-en un nouveau");
+  if (!egal(r.empreinte, await empreinteCode(email, code, env))) {
+    await db.prepare(`UPDATE codes_connexion SET essais = essais + 1 WHERE email = ?`).bind(email).run();
+    throw new Erreur(401, `ce code n'est pas le bon, il te reste ${CODE_ESSAIS - r.essais - 1} essai${CODE_ESSAIS - r.essais - 1 > 1 ? "s" : ""}`);
+  }
+  await db.prepare(`DELETE FROM codes_connexion WHERE email = ?`).bind(email).run();
+  if (!estAutorise(email, env)) throw new Erreur(403, PAS_INSCRITE(email));
+  const tt = maintenant();
+  const ancien = await db.prepare(`SELECT nom, photo FROM utilisateurs WHERE email = ?`).bind(email).first();
+  const nom = ancien?.nom || email.split("@")[0];
+  await db.prepare(`INSERT INTO utilisateurs (email, nom, photo, fournisseur, cree_le, vu_le) VALUES (?, ?, '', 'email', ?, ?)
+                    ON CONFLICT(email) DO UPDATE SET vu_le = excluded.vu_le`).bind(email, nom, tt, tt).run();
+  return { email, nom, photo: ancien?.photo || "" };
+}
+
+/* ---------- mon compte ---------- */
+async function lireMoi(u, env) {
+  const db = await base(env);
+  const r = await db.prepare(`SELECT email, nom, photo, fournisseur, cree_le FROM utilisateurs WHERE email = ?`).bind(u.email).first();
+  return r || { email: u.email, nom: u.nom };
+}
+async function renommer(u, brut, env) {
+  const nom = court(String(brut || "").replace(/[<>]/g, "").trim(), 80);
+  if (!nom) throw new Erreur(400, "le nom ne peut pas être vide");
+  const db = await base(env);
+  await db.prepare(`UPDATE utilisateurs SET nom = ? WHERE email = ?`).bind(nom, u.email).run();
+  return lireMoi(u, env);
+}
+/* Supprimer son espace efface tout ce qui lui appartient. Seule la ligne de solde reste, remise à
+   zéro : sans elle, rouvrir un compte redonnerait les crédits de bienvenue à chaque fois. */
+async function supprimerCompte(u, confirmation, env) {
+  if (String(confirmation || "").trim().toLowerCase() !== u.email)
+    throw new Erreur(400, "recopie exactement ton adresse e-mail pour confirmer");
+  const db = await base(env);
+  const tables = ["photos", "objets", "releves", "transactions", "lots", "journal", "veille", "anomalies",
+                  "mouvements_credits", "codes_connexion", "utilisateurs"];
+  await db.batch([
+    ...tables.map(n => db.prepare(`DELETE FROM ${n} WHERE email = ?`).bind(u.email)),
+    db.prepare(`UPDATE credits SET solde = 0 WHERE email = ?`).bind(u.email),
+  ]);
+  return { ok: true, supprime: true };
+}
+
 /* ---------- l'aiguillage ---------- */
 
 async function lireCorps(req) {
@@ -1520,6 +1605,7 @@ async function aiguiller(req, env, cors) {
       autorises: listeEnv(env.AUTORISES).length, session: !!(env.SESSION_SECRET && env.SESSION_SECRET.length >= 24),
       ia: iaPrete(env), origines: listeEnv(env.ORIGINES).length,
       email: !!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR), prestataire: !!env.EMAIL_PRESTATAIRE,
+      connexion_code: !!(env.BREVO_API_KEY && env.EMAIL_EXPEDITEUR && env.SESSION_SECRET), ouvert: listeEnv(env.AUTORISES).includes("*"),
       paiement: !!env.STRIPE_WEBHOOK_SECRET,
     }, 200, cors);
   }
@@ -1534,11 +1620,26 @@ async function aiguiller(req, env, cors) {
                   utilisateur: g }, 200, cors);
   }
 
+  // sans compte Google : un code à six chiffres reçu par e-mail ouvre la même porte
+  if (chemin === "/auth/code" && m === "POST") return json(await envoyerCode((await lireCorps(req)).email, env), 200, cors);
+  if (chemin === "/auth/code/verifier" && m === "POST") {
+    const c = await lireCorps(req);
+    const g = await verifierCode(c.email, c.code, env);
+    return json({ jeton: await creerSession(g, env), expire: Math.floor(Date.now() / 1000) + DUREE_SESSION,
+                  utilisateur: g }, 200, cors);
+  }
+
   // tout le reste est derrière la porte
   const u = await lireSession(req, env);
   const p = chemin.split("/").filter(Boolean);
 
-  if (chemin === "/moi") return json({ utilisateur: u }, 200, cors);
+  if (chemin === "/moi" && m === "GET") return json({ utilisateur: await lireMoi(u, env) }, 200, cors);
+  if (chemin === "/moi" && m === "PUT") {
+    const moi = await renommer(u, (await lireCorps(req)).nom, env);
+    return json({ utilisateur: moi, jeton: await creerSession({ email: u.email, nom: moi.nom }, env),
+                  expire: Math.floor(Date.now() / 1000) + DUREE_SESSION }, 200, cors);
+  }
+  if (chemin === "/moi" && m === "DELETE") return json(await supprimerCompte(u, (await lireCorps(req)).confirmation, env), 200, cors);
   if (chemin === "/espace" && m === "GET") return json(await lireEspace(u, env), 200, cors);
   if (chemin === "/ia" && m === "POST") return proxyIA(req, env, cors);
   if (chemin === "/credits" && m === "GET") return json(await lireCredits(await base(env), u, env), 200, cors);
@@ -1609,7 +1710,7 @@ async function aiguiller(req, env, cors) {
 /* Le jeton d'identité de Google ouvre la porte : vérifié, adresse autorisée, visiteuse inscrite. */
 async function accueillir(credential, env) {
   const g = await verifierJetonGoogle(credential, env);
-  if (!estAutorise(g.email, env)) throw new Erreur(403, `l'adresse ${g.email} n'est pas autorisée dans cet espace`);
+  if (!estAutorise(g.email, env)) throw new Erreur(403, PAS_INSCRITE(g.email));
   const db = await base(env);
   const t = maintenant();
   await db.prepare(`INSERT INTO utilisateurs (email, nom, photo, fournisseur, cree_le, vu_le) VALUES (?, ?, ?, 'google', ?, ?)
