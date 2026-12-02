@@ -62,7 +62,7 @@
   button:disabled{background:var(--actif);border-color:var(--actif);color:var(--gris);cursor:not-allowed}
   button.second:disabled{background:var(--releve);border-color:var(--bord)}
   label{display:block;font-weight:500;font-size:13px;margin:16px 0 6px}
-  input[type=text],input[type=email],input[type=number],input[type=date],input[type=url],input[type=search],textarea,select{
+  input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=url],input[type=search],textarea,select{
     width:100%;height:38px;padding:0 12px;border:1px solid var(--filet-fort);border-radius:var(--r-ctrl);
     background:#fff;color:var(--encre);font:inherit;font-size:14px}
   textarea{height:auto;min-height:76px;padding:9px 12px;resize:vertical;line-height:1.5}
@@ -831,7 +831,15 @@
   .porte-code input{width:100%;height:48px;border-radius:12px;font-size:16px;padding:0 14px;box-sizing:border-box}
   #code-valeur{letter-spacing:.3em;font-size:20px;text-align:center}
   .cta-porte{width:100%;height:50px;margin-top:10px;border-radius:14px;background:var(--cta);border-color:var(--cta);color:#fff;font-weight:700;font-size:15.5px}
-  #code-autre{display:block;margin:12px auto 0;min-height:40px}
+  #code-autre,#vers-code{display:block;margin:12px auto 0;min-height:40px}
+  .mdp-label{margin-top:14px!important}
+  .champ-mdp{position:relative}
+  .champ-mdp input{padding-right:96px!important}
+  .voir-mdp{position:absolute;right:6px;top:6px;height:36px;padding:0 12px;border-radius:9px;border:0;background:transparent;
+    color:var(--marine);font-size:13.5px;font-weight:600}
+  #porte-mdp .mdp-aide{margin:14px 0 0;text-align:center}
+  .mdp-prov{display:inline-block;font:600 19px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;
+    background:#fff;border:1px solid var(--bord);border-radius:10px;padding:8px 12px;margin:8px 8px 4px 0;user-select:all}
   @media (hover:hover) and (pointer:fine){.cta-porte:hover:not(:disabled){background:var(--cta-fonce);border-color:var(--cta-fonce)}}
 
   /* mon compte */
@@ -846,6 +854,7 @@
   .ligne-champ input{flex:1 1 260px;min-width:0;height:46px;border-radius:12px;padding:0 14px;font-size:15px}
   .ligne-champ button{height:46px;border-radius:12px;padding:0 20px}
   .ligne-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .cache-champ{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
   .zone-danger{box-shadow:0 0 0 1px #f3cfe0,var(--ombre)!important}
   .zone-danger h2{color:var(--rose-texte)}
   .zone-danger button.danger{background:var(--rose-texte);border-color:var(--rose-texte);color:#fff;font-weight:700}
@@ -1004,6 +1013,32 @@
         </form>
       </section>
       <section class="panneau">
+        <div class="panneau-tete"><h2>Mon mot de passe</h2></div>
+        <form class="panneau-corps" id="mc-mdp" novalidate>
+          <div id="mc-mdp-provisoire"></div>
+          <p class="aide" style="margin-top:0" id="mc-mdp-aide">Il te permet d'entrer avec ton adresse e-mail, sans compte Google.</p>
+          <input type="email" id="mc-mdp-user" autocomplete="username" tabindex="-1" aria-hidden="true" class="cache-champ">
+          <label for="mc-mdp-1">Nouveau mot de passe, 8 caractères au moins</label>
+          <div class="ligne-champ"><input type="password" id="mc-mdp-1" autocomplete="new-password" minlength="8"></div>
+          <label for="mc-mdp-2" class="mdp-label">Le même, une seconde fois</label>
+          <div class="ligne-champ"><input type="password" id="mc-mdp-2" autocomplete="new-password">
+            <button type="submit" id="mc-mdp-bouton">Enregistrer le mot de passe</button></div>
+          <div id="mc-mdp-etat"></div>
+        </form>
+      </section>
+      <section class="panneau" id="mc-admin" hidden>
+        <div class="panneau-tete"><h2>Donner un accès par mot de passe</h2><span class="legende">visible par l'administrateur seulement</span></div>
+        <form class="panneau-corps" id="mc-admin-form" novalidate>
+          <p class="aide" style="margin-top:0">Pour une adresse invitée sans compte Google, ou qui a oublié son mot de passe.
+             Le mot de passe provisoire ne s'affiche qu'une fois : donne-le de vive voix ou par SMS. En se connectant,
+             la personne arrive sur Mon compte pour choisir le sien.</p>
+          <label for="mc-admin-email">Son adresse e-mail</label>
+          <div class="ligne-champ"><input type="email" id="mc-admin-email" autocomplete="off" inputmode="email" placeholder="prenom@exemple.fr">
+            <button type="submit" id="mc-admin-bouton">Créer un mot de passe provisoire</button></div>
+          <div id="mc-admin-etat"></div>
+        </form>
+      </section>
+      <section class="panneau">
         <div class="panneau-tete"><h2>Mes données</h2></div>
         <div class="panneau-corps">
           <p class="aide" style="margin-top:0">Tes objets, leurs ventes de référence, tes enchères suivies, ton journal et
@@ -1050,6 +1085,19 @@
     <p>Tes objets, leur cote dans le temps et les enchères que tu suis, au même endroit,
        derrière une porte fermée.</p>
     <div id="bouton-google"></div>
+    <div class="porte-code" id="porte-mdp" hidden>
+      <p class="porte-ou"><span>ou avec ton adresse e-mail</span></p>
+      <form id="mdp-form" novalidate>
+        <label for="mdp-email">Ton adresse e-mail</label>
+        <input type="email" id="mdp-email" autocomplete="username" inputmode="email" placeholder="prenom@exemple.fr" required>
+        <label for="mdp-valeur" class="mdp-label">Ton mot de passe</label>
+        <div class="champ-mdp"><input type="password" id="mdp-valeur" autocomplete="current-password" required>
+          <button type="button" class="voir-mdp" id="mdp-voir" aria-pressed="false">Afficher</button></div>
+        <button type="submit" class="cta-porte">Me connecter</button>
+      </form>
+      <p class="aide mdp-aide">Pas encore de mot de passe ? Demande-le à la personne qui t'a invitée.</p>
+      <button type="button" class="lien" id="vers-code" hidden>Recevoir plutôt un code par e-mail</button>
+    </div>
     <div class="porte-code" id="porte-code" hidden>
       <p class="porte-ou"><span>ou avec ton adresse e-mail</span></p>
       <form id="code-demande" novalidate>
@@ -1065,8 +1113,8 @@
       </form>
     </div>
     <div id="porte-etat"></div>
-    <p class="rassure aide" id="porte-rassure">Connexion par ton compte Google : aucun mot de passe n'est stocké ici, et seules
-       les adresses invitées entrent. Tu restes connectée un mois.</p>
+    <p class="rassure aide" id="porte-rassure">Connexion par ton compte Google : seules les adresses invitées entrent.
+       Tu restes connectée un mois.</p>
     <div class="diag" id="diag" hidden></div>
   </div>
 </section>
@@ -1327,7 +1375,7 @@ function messageClair(e) {
   if (/rate.?limit|\b429\b|too many/i.test(m)) return "Trop de demandes d'un coup. Patiente une minute avant de réessayer.";
   if (/timeout|timed out|\b524\b/i.test(m)) return "Le service a mis trop de temps à répondre. Réessaie dans un instant.";
   if (/unexpected token|unexpected end|json/i.test(m)) return "La réponse est arrivée incomplète. Réessaie dans un instant.";
-  if (/[àâçéèêëîïôûùü]|\b(le|la|les|une?|des|ton|ta|tes|pas|est)\b/i.test(m)) return maj(m);
+  if (/[àâçéèêëîïôûùü]|\b(le|la|les|une?|des|du|de|ton|ta|tes|pas|est|il|te|ce|cette|et|ou|mot)\b/i.test(m)) return maj(m);
   return "Un souci technique a empêché l'opération. Réessaie dans un instant ; si ça se répète, préviens-nous.";
 }
 const alerter = e => alert(messageClair(e));
@@ -1371,8 +1419,11 @@ async function ouvrirPorte(message) {
   if (!sante.autorises) manque.push("aucune adresse dans AUTORISES");
   if (!sante.ia) manque.push("le coffre n'est pas relié à l'IA, liaison PASSERELLE (la recherche et la lecture des enchères ne marcheront pas)");
   // sans compte Google : le code par e-mail, si le coffre sait envoyer des e-mails
-  $('#porte-code').hidden = !sante.connexion_code;
-  if (sante.connexion_code) $('#porte-rassure').textContent = "Avec ton compte Google, ou avec un code reçu par e-mail : aucun mot de passe n'est stocké ici, et seules les adresses invitées entrent. Tu restes connectée un mois.";
+  // et le mot de passe, créé par la personne qui l'a invitée
+  $('#porte-mdp').hidden = !sante.connexion_mdp;
+  $('#porte-code').hidden = !sante.connexion_code || !!sante.connexion_mdp;
+  $('#vers-code').hidden = !(sante.connexion_code && sante.connexion_mdp);
+  if (sante.connexion_mdp || sante.connexion_code) $('#porte-rassure').textContent = `Avec ton compte Google, ou avec ton adresse e-mail${sante.connexion_mdp ? " et ton mot de passe, jamais gardé en clair" : " et un code reçu par e-mail"}. Seules les adresses invitées entrent. Tu restes connectée un mois.`;
   $('#diag').hidden = !manque.length;
   $('#diag').innerHTML = manque.length ? `<b>Réglages à terminer dans Cloudflare :</b><ul>${manque.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '';
   if (!sante.google) { $('#bouton-google').innerHTML = ''; return; }
@@ -1470,6 +1521,30 @@ $('#code-saisie').onsubmit = async ev => {
   b.disabled = false;
 };
 $('#code-autre').onclick = () => { $('#code-saisie').hidden = true; $('#code-demande').hidden = false; $('#porte-etat').innerHTML = ''; $('#code-email').focus(); };
+$('#vers-code').onclick = () => { $('#porte-mdp').hidden = true; $('#porte-code').hidden = false; $('#porte-etat').innerHTML = ''; $('#code-email').value = $('#mdp-email').value; $('#code-email').focus(); };
+$('#mdp-voir').onclick = () => {
+  const c = $('#mdp-valeur'), voir = c.type === 'password';
+  c.type = voir ? 'text' : 'password';
+  $('#mdp-voir').textContent = voir ? 'Masquer' : 'Afficher';
+  $('#mdp-voir').setAttribute('aria-pressed', voir);
+};
+$('#mdp-form').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('#mdp-email').value.trim(), mdp = $('#mdp-valeur').value, b = ev.target.querySelector('button[type=submit]');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { $('#porte-etat').innerHTML = `<div class="warn">Cette adresse e-mail ne semble pas complète.</div>`; return; }
+  if (!mdp) { $('#porte-etat').innerHTML = `<div class="warn">Écris ton mot de passe.</div>`; $('#mdp-valeur').focus(); return; }
+  b.disabled = true; $('#porte-etat').innerHTML = attente('vérification de ton mot de passe');
+  try {
+    const r = await appelPorte('/auth/mdp', { email, mot_de_passe: mdp });
+    session = { jeton: r.jeton, expire: r.expire, utilisateur: r.utilisateur };
+    localStorage.setItem('lc_session', JSON.stringify(session));
+    $('#porte-etat').innerHTML = ''; $('#mdp-valeur').value = '';
+    await entrer();
+    // un mot de passe provisoire se remplace tout de suite : direction Mon compte
+    if (r.provisoire) allerA('compte');
+  } catch (e) { $('#porte-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; $('#mdp-valeur').select(); }
+  b.disabled = false;
+};
 
 function deconnecter(message) {
   session = null;
@@ -1951,9 +2026,19 @@ async function rendreCompte() {
     $('#mc-nom').textContent = nom;
     $('#mc-mail').textContent = m.email || '';
     $('#mc-avatar').textContent = (nom[0] || 'C').toUpperCase();
-    $('#mc-depuis').textContent = [m.fournisseur === 'email' ? 'Connexion par code reçu par e-mail' : m.fournisseur === 'google' ? 'Connexion par ton compte Google' : '',
+    $('#mc-depuis').textContent = [m.fournisseur === 'email' ? 'Connexion par code reçu par e-mail'
+      : m.fournisseur === 'mot_de_passe' ? 'Connexion par adresse e-mail et mot de passe'
+      : m.fournisseur === 'google' ? 'Connexion par ton compte Google' : '',
       m.cree_le ? `espace ouvert le ${dateFr(m.cree_le)}` : ''].filter(Boolean).join(', ');
     if (document.activeElement !== $('#mc-nom-champ')) $('#mc-nom-champ').value = m.nom || '';
+    $('#mc-mdp-user').value = m.email || '';
+    if ('mot_de_passe' in m) {
+      $('#mc-mdp-provisoire').innerHTML = m.provisoire ? `<div class="warn" style="margin:0 0 12px">Tu es entrée avec un mot de passe provisoire. Choisis le tien maintenant : le provisoire ne servira plus.</div>` : '';
+      $('#mc-mdp-aide').textContent = m.mot_de_passe
+        ? "Tu as un mot de passe pour entrer avec ton adresse e-mail. Pour le changer, écris le nouveau deux fois."
+        : "Tu n'as pas encore de mot de passe. Il te permettrait d'entrer avec ton adresse e-mail, sans compte Google.";
+      $('#mc-admin').hidden = !m.admin;
+    }
   };
   peindre(moi || u);
   try { moi = (await api('/moi')).utilisateur; peindre(moi); } catch {}
@@ -1970,6 +2055,38 @@ $('#mc-form').onsubmit = async ev => {
     $('#mc-etat').innerHTML = `<div class="info">C'est enregistré.</div>`;
     rendreCompte();
   } catch (e) { $('#mc-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
+  b.disabled = false;
+};
+$('#mc-mdp').onsubmit = async ev => {
+  ev.preventDefault();
+  const a = $('#mc-mdp-1').value, b2 = $('#mc-mdp-2').value, b = $('#mc-mdp-bouton');
+  if (a.length < 8) { $('#mc-mdp-etat').innerHTML = `<div class="warn">Choisis un mot de passe d'au moins 8 caractères.</div>`; return; }
+  if (a !== b2) { $('#mc-mdp-etat').innerHTML = `<div class="warn">Les deux mots de passe ne sont pas identiques.</div>`; return; }
+  b.disabled = true;
+  try {
+    await api('/moi/mdp', { method: 'PUT', corps: { nouveau: a } });
+    $('#mc-mdp-1').value = $('#mc-mdp-2').value = '';
+    $('#mc-mdp-etat').innerHTML = `<div class="info">C'est enregistré. Désormais, tu entres avec ton adresse e-mail et ce mot de passe.</div>`;
+    if (moi) moi = { ...moi, mot_de_passe: true, provisoire: false };
+    rendreCompte();
+  } catch (e) { $('#mc-mdp-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
+  b.disabled = false;
+};
+$('#mc-admin-form').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('#mc-admin-email').value.trim().toLowerCase(), b = $('#mc-admin-bouton');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { $('#mc-admin-etat').innerHTML = `<div class="warn">Cette adresse e-mail ne semble pas complète.</div>`; return; }
+  b.disabled = true;
+  try {
+    const r = await api('/admin/mdp', { method: 'POST', corps: { email } });
+    $('#mc-admin-etat').innerHTML = `<div class="info">Mot de passe provisoire pour <b>${esc(r.email)}</b> :<br>
+      <span class="mdp-prov" id="mc-admin-mdp">${esc(r.mot_de_passe)}</span><button type="button" class="second" id="mc-admin-copier">Copier</button><br>
+      Il ne s'affichera plus. Elle se connecte avec son adresse e-mail et ce mot de passe, puis choisit le sien.</div>`;
+    $('#mc-admin-copier').onclick = async () => {
+      try { await navigator.clipboard.writeText(r.mot_de_passe); $('#mc-admin-copier').textContent = 'Copié'; }
+      catch { getSelection().selectAllChildren($('#mc-admin-mdp')); }
+    };
+  } catch (e) { $('#mc-admin-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; }
   b.disabled = false;
 };
 $('#mc-export').onclick = () => {
