@@ -820,6 +820,9 @@
     #ajout-mobile{height:36px;padding:0 14px;font-size:13.5px;align-self:center;margin:0}
     .menu{order:9;width:40px;height:40px;margin-left:2px;border-radius:10px}
     .barre.ouverte .barre-corps{inset:60px 0 0 0}
+    /* le flou du bandeau ferait du bandeau le cadre du menu plein écran, qui resterait invisible :
+       menu ouvert, le bandeau redevient plein */
+    .barre.ouverte{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
   }
   @media(max-width:380px){.barre{padding:0 6px 0 12px}.barre-tete .logo{height:28px}#credits-tete{padding:0 10px}}
 
@@ -1030,11 +1033,11 @@
         <div class="panneau-tete"><h2>Donner un accès par mot de passe</h2><span class="legende">visible par l'administrateur seulement</span></div>
         <form class="panneau-corps" id="mc-admin-form" novalidate>
           <p class="aide" style="margin-top:0">Pour une adresse invitée sans compte Google, ou qui a oublié son mot de passe.
-             Le mot de passe provisoire ne s'affiche qu'une fois : donne-le de vive voix ou par SMS. En se connectant,
-             la personne arrive sur Mon compte pour choisir le sien.</p>
+             Le mot de passe ne s'affiche qu'une fois : donne-le de vive voix ou par SMS. La personne peut le garder,
+             ou le changer quand elle veut dans Mon compte.</p>
           <label for="mc-admin-email">Son adresse e-mail</label>
           <div class="ligne-champ"><input type="email" id="mc-admin-email" autocomplete="off" inputmode="email" placeholder="prenom@exemple.fr">
-            <button type="submit" id="mc-admin-bouton">Créer un mot de passe provisoire</button></div>
+            <button type="submit" id="mc-admin-bouton">Créer un mot de passe</button></div>
           <div id="mc-admin-etat"></div>
         </form>
       </section>
@@ -1540,8 +1543,6 @@ $('#mdp-form').onsubmit = async ev => {
     localStorage.setItem('lc_session', JSON.stringify(session));
     $('#porte-etat').innerHTML = ''; $('#mdp-valeur').value = '';
     await entrer();
-    // un mot de passe provisoire se remplace tout de suite : direction Mon compte
-    if (r.provisoire) allerA('compte');
   } catch (e) { $('#porte-etat').innerHTML = `<div class="warn">${esc(messageClair(e))}</div>`; $('#mdp-valeur').select(); }
   b.disabled = false;
 };
@@ -2033,9 +2034,9 @@ async function rendreCompte() {
     if (document.activeElement !== $('#mc-nom-champ')) $('#mc-nom-champ').value = m.nom || '';
     $('#mc-mdp-user').value = m.email || '';
     if ('mot_de_passe' in m) {
-      $('#mc-mdp-provisoire').innerHTML = m.provisoire ? `<div class="warn" style="margin:0 0 12px">Tu es entrée avec un mot de passe provisoire. Choisis le tien maintenant : le provisoire ne servira plus.</div>` : '';
+      $('#mc-mdp-provisoire').innerHTML = '';
       $('#mc-mdp-aide').textContent = m.mot_de_passe
-        ? "Tu as un mot de passe pour entrer avec ton adresse e-mail. Pour le changer, écris le nouveau deux fois."
+        ? "Tu as un mot de passe pour entrer avec ton adresse e-mail. Tu peux le garder, ou en choisir un autre ici."
         : "Tu n'as pas encore de mot de passe. Il te permettrait d'entrer avec ton adresse e-mail, sans compte Google.";
       $('#mc-admin').hidden = !m.admin;
     }
@@ -2079,9 +2080,9 @@ $('#mc-admin-form').onsubmit = async ev => {
   b.disabled = true;
   try {
     const r = await api('/admin/mdp', { method: 'POST', corps: { email } });
-    $('#mc-admin-etat').innerHTML = `<div class="info">Mot de passe provisoire pour <b>${esc(r.email)}</b> :<br>
+    $('#mc-admin-etat').innerHTML = `<div class="info">Mot de passe pour <b>${esc(r.email)}</b> :<br>
       <span class="mdp-prov" id="mc-admin-mdp">${esc(r.mot_de_passe)}</span><button type="button" class="second" id="mc-admin-copier">Copier</button><br>
-      Il ne s'affichera plus. Elle se connecte avec son adresse e-mail et ce mot de passe, puis choisit le sien.</div>`;
+      Il ne s'affichera plus. Elle se connecte avec son adresse e-mail et ce mot de passe, et peut le changer quand elle veut dans Mon compte.</div>`;
     $('#mc-admin-copier').onclick = async () => {
       try { await navigator.clipboard.writeText(r.mot_de_passe); $('#mc-admin-copier').textContent = 'Copié'; }
       catch { getSelection().selectAllChildren($('#mc-admin-mdp')); }
