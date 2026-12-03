@@ -581,8 +581,13 @@
        compris) passait dessous. 100dvh suit la hauteur réellement visible. */
     dialog{width:100%;max-width:none;max-height:100vh;height:100vh;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
     .dlg-tete{padding:12px 16px}
-    .dlg-corps{padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
-    .dlg-pied{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+    .dlg-corps{padding:16px 16px 32px}
+    /* La barre d'outils de Safari flotte par-dessus le bas de l'écran et ne se compte pas toujours
+       dans la hauteur visible : on ne se fie pas à elle. Le pied des fenêtres suit le contenu au lieu
+       d'être collé en bas, et un espace vide termine chaque fenêtre, pour que le dernier bouton
+       remonte au-dessus de la barre quand on fait défiler jusqu'au bout. */
+    .dlg-pied{padding:12px 16px;position:static}
+    dialog::after{content:"";display:block;height:calc(120px + env(safe-area-inset-bottom))}
   }
 
   /* =====================================================================================
